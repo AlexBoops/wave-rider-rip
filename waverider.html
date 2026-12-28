@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Google Docs</title>
+  <link rel="icon" type="image/x-icon" href="https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico" />
+  <link rel="shortcut icon" type="image/x-icon" href="https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://rawcdn.githack.com" crossorigin />
+  <link rel="preconnect" href="https://raw.githubusercontent.com" crossorigin />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #222326;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #unity-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #222326;
+      outline: none;
+    }
+    #unity-loading-bar {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #222326;
+      color: #fff;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    #unity-loading-bar.hidden {
+      opacity: 0;
+    }
+    #unity-progress-bar-empty {
+      width: 260px;
+      height: 8px;
+      margin-top: 14px;
+      background: #3a3c44;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    #unity-progress-bar-full {
+      width: 0%;
+      height: 100%;
+      background: #fccc00;
+      transition: width 0.15s linear;
+    }
+    #unity-progress-text {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #bbb;
+    }
+    #hud-bar {
+      position: fixed;
+      bottom: 10px;
+      right: 10px;
+      z-index: 2147483647;
+      display: flex;
+      gap: 8px;
+      opacity: 0.55;
+      transition: opacity 0.2s ease;
+    }
+    #hud-bar:hover {
+      opacity: 1;
+    }
+    .hud-btn {
+      background: rgba(18, 18, 22, 0.9);
+      color: #fff;
+      border: 1px solid rgba(252, 204, 0, 0.75);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font: 700 11px system-ui, sans-serif;
+      cursor: pointer;
+    }
+    .hud-btn:hover {
+      background: #fccc00;
+      color: #111;
+    }
+  </style>
+  <script>
+    (function () {
+      const DOCS_TITLE = "Google Docs";
+      const DOCS_ICON = "https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico";
+      function ensureCloak(doc) {
+        const d = doc || document;
+        try {
+          if (d.title !== DOCS_TITLE) d.title = DOCS_TITLE;
+          let link = d.querySelector('link[rel="icon"]');
+          if (!link) {
+            link = d.createElement("link");
+            link.rel = "icon";
+            link.href = DOCS_ICON;
+            (d.head || d.documentElement).appendChild(link);
+          } else if (link.href !== DOCS_ICON) {
+            link.href = DOCS_ICON;
+          }
+        } catch (e) {}
+      }
+      ensureCloak(document);
+      window.addEventListener("DOMContentLoaded", () => ensureCloak(document));
+      window.addEventListener("load", () => ensureCloak(document));
+      setInterval(() => ensureCloak(document), 500);
+    })();
+  </script>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+
+  <div id="unity-loading-bar">
+    <div id="unity-status">Loading…</div>
+    <div>Ported by netobj on discord</div>
+    <div id="unity-progress-bar-empty"><div id="unity-progress-bar-full"></div></div>
+    <div id="unity-progress-text">0%</div>
+  </div>
+
+  <div id="hud-bar">
+    <button class="hud-btn" type="button" onclick="openCloaked()">about:blank</button>
+    <button class="hud-btn" type="button" onclick="toggleFullscreen()">Fullscreen</button>
+  </div>
+
+  <script>
+    function openCloaked() {
+      const win = window.open("about:blank", "_blank");
+      if (!win || win.closed) return;
+      const clone = document.documentElement.cloneNode(true);
+      clone.querySelectorAll('script[data-wr-dyn="1"], script[src^="blob:"]').forEach((el) => el.remove());
+      const bar = clone.querySelector("#unity-loading-bar");
+      if (bar) {
+        bar.classList.remove("hidden");
+        bar.removeAttribute("style");
+      }
+      win.document.open();
+      win.document.write("<!DOCTYPE html>\n" + clone.outerHTML);
+      win.document.close();
+      win.document.title = "Google Docs";
+    }
+
+    function toggleFullscreen() {
+      const el = document.documentElement;
+      if (!document.fullscreenElement) {
+        (el.requestFullscreen || el.webkitRequestFullscreen || (() => {})).call(el);
+      } else {
+        (document.exitFullscreen || document.webkitExitFullscreen || (() => {})).call(document);
+      }
+    }
+
+    (function () {
+      if (window.__wrBooted) return;
+      window.__wrBooted = true;
+
+      const COMMIT = "eeb3be6";
+      const MIRRORS = [
+        `https://cdn.jsdelivr.net/gh/AlexBoops/wave-rider-rip@${COMMIT}/`,
+        `https://fastly.jsdelivr.net/gh/AlexBoops/wave-rider-rip@${COMMIT}/`,
+        `https://rawcdn.githack.com/AlexBoops/wave-rider-rip/${COMMIT}/`,
+        `https://raw.githubusercontent.com/AlexBoops/wave-rider-rip/${COMMIT}/`
+      ];
+      let ACTIVE_BASE = MIRRORS[0];
+
+      const BASE_NAME = "wave-rider-v26101907";
+      const DATA_FILE = `${BASE_NAME}.data.unityweb`;
+      const DATA_PARTS = 2;
+
+      const statusEl = document.getElementById("unity-status");
+      const loadingBar = document.getElementById("unity-loading-bar");
+      const progressFull = document.getElementById("unity-progress-bar-full");
+      const progressText = document.getElementById("unity-progress-text");
+      const canvas = document.getElementById("unity-canvas");
+
+      function setProgress(pct, label) {
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        if (progressFull) progressFull.style.width = clamped + "%";
+        if (progressText) progressText.textContent = clamped + "%";
+        if (label && statusEl) statusEl.textContent = label;
+      }
+
+      const origFetch = window.fetch.bind(window);
+      function normalizeRel(url) {
+        let s = String(url || "").split("?")[0];
+        for (const m of MIRRORS) {
+          if (s.startsWith(m)) return s.slice(m.length);
+        }
+        return s
+          .replace(/^https?:\/\/(?:cdn|fastly)\.jsdelivr\.net\/gh\/AlexBoops\/wave-rider-rip@[^/]+\//i, "")
+          .replace(/^https?:\/\/rawcdn\.githack\.com\/AlexBoops\/wave-rider-rip\/[^/]+\//i, "")
+          .replace(/^https?:\/\/raw\.githubusercontent\.com\/AlexBoops\/wave-rider-rip\/[^/]+\//i, "")
+          .replace(/^(?:\.\/|\/)+/, "");
+      }
+
+      function isRepoAsset(url) {
+        const s = String(url || "");
+        if (!s || /^(blob:|data:)/i.test(s)) return false;
+        if (/AlexBoops\/wave-rider-rip/i.test(s)) return true;
+        return !/^https?:\/\//i.test(s) && !/^file:\/\//i.test(s) && /wave-rider-v26101907/i.test(s);
+      }
+
+      async function fetchMirror(relPath, init) {
+        const clean = normalizeRel(relPath);
+        let lastErr;
+        for (const base of MIRRORS) {
+          try {
+            const res = await origFetch(base + clean, init);
+            if (res.ok) {
+              ACTIVE_BASE = base;
+              return res;
+            }
+            lastErr = new Error(`HTTP ${res.status} for ${clean} (${base})`);
+          } catch (e) {
+            lastErr = e;
+          }
+        }
+        throw lastErr || new Error(`All mirrors failed for ${clean}`);
+      }
+
+      let dataPromise = null;
+      function assembleDataBlob() {
+        if (dataPromise) return dataPromise;
+        dataPromise = (async () => {
+          setProgress(5, "Downloading data chunks…");
+          const buffers = new Array(DATA_PARTS);
+          let loadedBytes = 0;
+
+          await Promise.all(
+            Array.from({ length: DATA_PARTS }, async (_, i) => {
+              const partNum = i + 1;
+              const res = await fetchMirror(`${DATA_FILE}.part${partNum}`);
+              const reader = res.body.getReader();
+              const chunks = [];
+              let total = 0;
+              for (;;) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                chunks.push(value);
+                total += value.byteLength;
+                loadedBytes += value.byteLength;
+                const estTotal = Math.max(loadedBytes, 25 * 1048576);
+                setProgress(Math.min(85, Math.round((loadedBytes / estTotal) * 85)), `Downloading part ${partNum}/${DATA_PARTS}…`);
+              }
+              const merged = new Uint8Array(total);
+              let off = 0;
+              for (const c of chunks) {
+                merged.set(c, off);
+                off += c.byteLength;
+              }
+              buffers[i] = merged;
+            })
+          );
+
+          const head0 = buffers[0] ? buffers[0][0] : 0;
+          const head1 = buffers[0] ? buffers[0][1] : 0;
+
+          if (head0 === 0x1f && head1 === 0x8b && typeof DecompressionStream === "function") {
+            setProgress(88, "Decompressing game data…");
+            let idx = 0;
+            const stream = new ReadableStream({
+              pull(controller) {
+                if (idx >= buffers.length) {
+                  controller.close();
+                  return;
+                }
+                const chunk = buffers[idx];
+                buffers[idx] = null;
+                idx++;
+                controller.enqueue(chunk);
+              }
+            });
+            return await new Response(stream.pipeThrough(new DecompressionStream("gzip"))).blob();
+          }
+
+          return new Blob(buffers, { type: "application/octet-stream" });
+        })();
+        return dataPromise;
+      }
+
+      window.fetch = function (input, init) {
+        const raw = typeof input === "string" ? input : (input && input.url ? input.url : "");
+        if (/^(blob:|data:)/i.test(raw)) return origFetch(input, init);
+        if (raw.split("?")[0].endsWith(DATA_FILE)) {
+          return assembleDataBlob().then((blob) => {
+            setProgress(92, "Starting Unity WebGL…");
+            return new Response(blob, {
+              status: 200,
+              statusText: "OK",
+              headers: {
+                "Content-Type": "application/octet-stream",
+                "Content-Length": String(blob.size)
+              }
+            });
+          });
+        }
+        if (isRepoAsset(raw)) return fetchMirror(raw, init);
+        return origFetch(input, init);
+      };
+
+      const audioCtxs = [];
+      const OrigAC = window.AudioContext || window.webkitAudioContext;
+      if (OrigAC && !OrigAC.__wrPatched) {
+        const PatchedAC = function (opts) {
+          const ctx = new OrigAC(opts);
+          audioCtxs.push(ctx);
+          return ctx;
+        };
+        PatchedAC.prototype = OrigAC.prototype;
+        PatchedAC.__wrPatched = true;
+        window.AudioContext = PatchedAC;
+        if (window.webkitAudioContext) window.webkitAudioContext = PatchedAC;
+        const wake = () => audioCtxs.forEach((c) => { if (c && c.state === "suspended") c.resume().catch(() => {}); });
+        ["pointerdown", "mousedown", "click", "keydown", "touchstart"].forEach((e) =>
+          window.addEventListener(e, wake, { capture: true, passive: true })
+        );
+      }
+
+      (async () => {
+        try {
+          setProgress(2, "Loading WebGL loader…");
+          const loaderRes = await fetchMirror(`${BASE_NAME}.loader.js`);
+          const loaderCode = await loaderRes.text();
+          const loaderBlob = URL.createObjectURL(new Blob([loaderCode], { type: "application/javascript" }));
+
+          await new Promise((resolve, reject) => {
+            const s = document.createElement("script");
+            s.dataset.wrDyn = "1";
+            s.src = loaderBlob;
+            s.onload = () => { URL.revokeObjectURL(loaderBlob); resolve(); };
+            s.onerror = () => { URL.revokeObjectURL(loaderBlob); reject(new Error("Failed to execute loader.js")); };
+            document.head.appendChild(s);
+          });
+
+          const unityInstance = await createUnityInstance(
+            canvas,
+            {
+              dataUrl: ACTIVE_BASE + DATA_FILE,
+              frameworkUrl: ACTIVE_BASE + `${BASE_NAME}.framework.js.unityweb`,
+              codeUrl: ACTIVE_BASE + `${BASE_NAME}.wasm.unityweb`,
+              cacheControl: () => "no-store"
+            },
+            (progress) => {
+              const pct = Math.round(progress * 100);
+              if (pct >= 90) setProgress(pct, "Starting…");
+            }
+          );
+
+          window.unityInstance = unityInstance;
+          loadingBar.classList.add("hidden");
+          setTimeout(() => { loadingBar.style.display = "none"; }, 350);
+          canvas.focus();
+        } catch (err) {
+          if (statusEl) statusEl.textContent = "Failed to load";
+          if (progressText) progressText.textContent = (err && err.message) || String(err);
+          console.error("[Wave Rider]", err);
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>
